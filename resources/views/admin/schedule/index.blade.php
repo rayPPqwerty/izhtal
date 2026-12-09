@@ -28,10 +28,6 @@
                class="admin-section-tab {{ $section === 'hall' ? 'is-active' : '' }}">
                 Аренда помещений
             </a>
-            <a href="{{ route('admin.schedule.index', ['section' => 'foyer', 'week' => $weekStart->toDateString()]) }}"
-               class="admin-section-tab {{ $section === 'foyer' ? 'is-active' : '' }}">
-                Аренда фойе
-            </a>
             <a href="{{ route('admin.requests.index') }}" class="admin-section-tab">
     Заявки
     @php $newRequests = \Illuminate\Support\Facades\DB::table('rental_requests')->where('status','new')->count(); @endphp

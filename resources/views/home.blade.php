@@ -171,7 +171,6 @@
                 </div>
                 <div class="rental-field-row rental-field-row-3">
                     <div class="rental-field"><label class="rental-label">Желаемая дата <span>*</span></label><input type="date" name="preferred_date" class="rental-control" value="{{ old('preferred_date') }}" min="{{ date('Y-m-d') }}" required></div>
-                    <div class="rental-field"><label class="rental-label">Время начала <span>*</span></label><input type="time" name="preferred_start_time" class="rental-control" value="{{ old('preferred_start_time') }}" required></div>
                     <div class="rental-field">
                         <label class="rental-label">Длительность <span>*</span></label>
                         <select name="duration_minutes" class="rental-control" required>
@@ -181,7 +180,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="rental-field"><label class="rental-label">Название / команда <span>*</span></label><input type="text" name="title" class="rental-control" placeholder="Например: ХК «Прогресс» — тренировка" value="{{ old('title') }}" required maxlength="255"></div>
+                <div class="rental-field"><label class="rental-label">Название / команда</label><input type="text" name="title" class="rental-control" placeholder="Например: ХК «Прогресс» — тренировка" value="{{ old('title') }}" maxlength="255"></div>
                 <div class="rental-field-row rental-field-row-3">
                     <div class="rental-field"><label class="rental-label">Ваше имя <span>*</span></label><input type="text" name="renter_name" class="rental-control" placeholder="Иванов Иван Иванович" value="{{ old('renter_name') }}" required maxlength="255"></div>
                     <div class="rental-field"><label class="rental-label">Телефон <span>*</span></label><input type="tel" name="renter_phone" class="rental-control" placeholder="+7 (900) 000-00-00" value="{{ old('renter_phone') }}" required maxlength="40"></div>

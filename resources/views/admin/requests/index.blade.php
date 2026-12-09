@@ -62,15 +62,17 @@
         <div class="rr-list">
             @foreach($requests as $r)
                 @php
-                    $startHm = substr($r->preferred_start_time, 0, 5);
-                    $endHm   = \Carbon\Carbon::parse($r->preferred_date . ' ' . $r->preferred_start_time)->addMinutes((int)$r->duration_minutes)->format('H:i');
+                    $startHm = $r->preferred_start_time ? substr($r->preferred_start_time, 0, 5) : null;
+                    $endHm   = $r->preferred_start_time
+                        ? \Carbon\Carbon::parse($r->preferred_date . ' ' . $r->preferred_start_time)->addMinutes((int)$r->duration_minutes)->format('H:i')
+                        : null;
                 @endphp
                 <article class="rr-card">
                     <div class="rr-card-head">
                         <span class="rr-status {{ $classes[$r->status] ?? '' }}">{{ $statuses[$r->status] ?? $r->status }}</span>
                         <span class="rr-created">Создана {{ \Carbon\Carbon::parse($r->created_at)->format('d.m.Y H:i') }}</span>
                     </div>
-                    <div class="rr-card-title">{{ $r->title }}</div>
+                    <div class="rr-card-title">{{ $r->title ?: 'Заявка без названия' }}</div>
                     <div class="rr-card-space">
                         <b>{{ $r->facility_short_name ?? $r->facility_name ?? '—' }}</b>
                         @if($r->space_name) — {{ $r->space_name }} @endif
@@ -79,7 +81,7 @@
 
                     <div class="rr-grid">
                         <div class="rr-cell"><span class="rr-label">Дата</span><div class="rr-value">{{ \Carbon\Carbon::parse($r->preferred_date)->format('d.m.Y') }}</div></div>
-                        <div class="rr-cell"><span class="rr-label">Время</span><div class="rr-value">{{ $startHm }} – {{ $endHm }} <small>({{ $r->duration_minutes }} мин)</small></div></div>
+                        <div class="rr-cell"><span class="rr-label">Время</span><div class="rr-value">{{ $startHm && $endHm ? $startHm . ' – ' . $endHm : 'Не назначено' }} <small>({{ $r->duration_minutes }} мин)</small></div></div>
                         <div class="rr-cell"><span class="rr-label">Арендатор</span><div class="rr-value">{{ $r->renter_name }}</div></div>
                         <div class="rr-cell"><span class="rr-label">Телефон</span><div class="rr-value"><a href="tel:{{ preg_replace('/[^0-9+]/','',$r->renter_phone) }}">{{ $r->renter_phone }}</a></div></div>
                         <div class="rr-cell"><span class="rr-label">Email</span><div class="rr-value">{{ $r->renter_email ?: '—' }}</div></div>
@@ -108,7 +110,11 @@
                             @if($r->status !== 'approved')
                                 <form method="POST" action="{{ route('admin.requests.approve', $r->id) }}" style="margin:0;">
                                     @csrf
-                                    <button type="submit" class="btn-admin btn-admin-prep" style="padding:9px 14px; font-size:12px;" onclick="return confirm('Одобрить и добавить запись в расписание?');">Одобрить в расписание</button>
+                                    <label style="font-size:12px; font-weight:700; color:var(--ink-soft);">
+                                        Время начала
+                                        <input type="time" name="preferred_start_time" class="form-control" required value="{{ old('preferred_start_time', $r->preferred_start_time ? substr($r->preferred_start_time, 0, 5) : '') }}" style="margin-top:4px; min-width:125px;">
+                                    </label>
+                                    <button type="submit" class="btn-admin btn-admin-prep" style="padding:9px 14px; font-size:12px;" onclick="return confirm('Добавить заявку в расписание на выбранное время?');">Установить время и одобрить</button>
                                 </form>
                             @else
                                 <span class="rr-approved-hint">✓ Запись создана</span>

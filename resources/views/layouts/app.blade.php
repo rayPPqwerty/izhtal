@@ -36,7 +36,7 @@
             <nav class="main-nav" id="mainNav" aria-label="Основная навигация">
                 <a class="nav-link {{ request()->is('/') ? 'is-current' : '' }}" href="{{ url('/') }}">Главная</a>
                 <a class="nav-link {{ request()->is('schedule*') ? 'is-current' : '' }}" href="{{ route('schedule.public') }}">Расписание</a>
-                <a class="nav-link {{ request()->is('documents') ? 'is-current' : '' }}" href="{{ url('/documents') }}">Документы</a>
+                <a class="nav-link {{ request()->is('documents') ? 'is-current' : '' }}" href="{{ route('documents') }}">Документы</a>
                 <a class="nav-link {{ request()->is('documents/figure-skating') ? 'is-current' : '' }}" href="{{ url('/documents/figure-skating') }}">Фигурное катание</a>
                 <a class="nav-link {{ request()->is('contacts') ? 'is-current' : '' }}" href="{{ url('/contacts') }}">Контакты</a>
                 

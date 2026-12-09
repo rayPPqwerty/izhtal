@@ -103,26 +103,38 @@ class RentalRequestController extends Controller
         return back()->with('success', 'Статус заявки обновлён.');
     }
 
-    public function approve(int $id)
+    public function approve(Request $request, int $id)
     {
+        $data = $request->validate([
+            'preferred_start_time' => 'required|date_format:H:i',
+        ], [
+            'preferred_start_time.required' => 'Укажите время начала перед добавлением заявки в расписание.',
+            'preferred_start_time.date_format' => 'Укажите корректное время начала.',
+        ]);
+
         $req = DB::table('rental_requests')->where('id', $id)->first();
         if (!$req) {
             return back()->withErrors(['not_found' => 'Заявка не найдена.']);
         }
 
-        $startAt = Carbon::parse($req->preferred_date . ' ' . $req->preferred_start_time);
+        $chosenStartTime = $data['preferred_start_time'];
+        $startAt = Carbon::parse($req->preferred_date . ' ' . $chosenStartTime);
         $endAt   = $startAt->copy()->addMinutes((int) $req->duration_minutes);
+        $bookingTitle = trim((string) $req->title) !== ''
+            ? trim((string) $req->title)
+            : 'Аренда по заявке #' . $req->id;
 
         $existingEntry = DB::table('schedule_entries')
             ->where('space_id', (int) $req->space_id)
             ->whereNull('deleted_at')
             ->where('start_at', $startAt->toDateTimeString())
             ->where('end_at', $endAt->toDateTimeString())
-            ->where('title', $req->title)
+            ->where('title', $bookingTitle)
             ->first();
 
         if ($existingEntry) {
             DB::table('rental_requests')->where('id', $req->id)->update([
+                'preferred_start_time' => $chosenStartTime . ':00',
                 'status'       => 'approved',
                 'processed_by' => Auth::id(),
                 'processed_at' => now(),
@@ -148,14 +160,14 @@ class RentalRequestController extends Controller
         try {
             $renterId = $this->resolveRenterId($req->renter_name, $req->renter_phone, $req->renter_email);
 
-            DB::transaction(function () use ($req, $renterId, $startAt, $endAt) {
+            DB::transaction(function () use ($req, $renterId, $startAt, $endAt, $bookingTitle, $chosenStartTime) {
                 DB::table('schedule_entries')->insert([
                     'space_id'    => (int) $req->space_id,
                     'renter_id'   => $renterId,
                     'category_id' => $req->category_id ? (int) $req->category_id : null,
                     'created_by'  => Auth::id(),
                     'entry_type'  => 'rental',
-                    'title'       => $req->title,
+                    'title'       => $bookingTitle,
                     'start_at'    => $startAt->toDateTimeString(),
                     'end_at'      => $endAt->toDateTimeString(),
                     'notes'       => $req->notes,
@@ -164,6 +176,7 @@ class RentalRequestController extends Controller
                 ]);
 
                 DB::table('rental_requests')->where('id', $req->id)->update([
+                    'preferred_start_time' => $chosenStartTime . ':00',
                     'status'       => 'approved',
                     'processed_by' => Auth::id(),
                     'processed_at' => now(),
@@ -177,7 +190,7 @@ class RentalRequestController extends Controller
 
         return $this->redirectToSchedule(
             $req,
-            "Заявка «{$req->title}» одобрена и добавлена в расписание на " . $startAt->format('d.m.Y H:i') . '. Не забудьте нажать «Опубликовать день».'
+            "Заявка «{$bookingTitle}» одобрена и добавлена в расписание на " . $startAt->format('d.m.Y H:i') . '. Не забудьте нажать «Опубликовать день».'
         );
     }
 

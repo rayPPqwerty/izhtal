@@ -1,2 +1,9 @@
-RewriteEngine On
-RewriteRule ^(.*)$ public/$1 [L]
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # The public/documents directory contains PDF files, but /documents is a Laravel page.
+    RewriteRule ^documents/?$ public/index.php [L]
+
+    # Send the remaining requests to the public directory.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

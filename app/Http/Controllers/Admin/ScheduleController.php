@@ -14,7 +14,22 @@ class ScheduleController extends Controller
     {
         Carbon::setLocale('ru');
 
-        $section = $request->get('section', 'ice'); // ice | hall | foyer
+        $section = $request->get('section', 'ice');
+
+        // Старые ссылки на удалённую вкладку перенаправляем в «Аренда помещений».
+        if ($section === 'foyer') {
+            return redirect()->route('admin.schedule.index', [
+                'section' => 'hall',
+                'week' => $request->get('week'),
+            ]);
+        }
+
+        if (!in_array($section, ['ice', 'hall'], true)) {
+            return redirect()->route('admin.schedule.index', [
+                'section' => 'ice',
+                'week' => $request->get('week'),
+            ]);
+        }
 
         $spacesQuery = DB::table('spaces')
             ->join('facilities', 'spaces.facility_id', '=', 'facilities.id')
@@ -25,8 +40,6 @@ class ScheduleController extends Controller
             $spacesQuery->where('spaces.space_type', 'ice');
         } elseif ($section === 'hall') {
             $spacesQuery->whereIn('spaces.space_type', ['hall', 'gym', 'pool', 'other']);
-        } elseif ($section === 'foyer') {
-            $spacesQuery->where('spaces.space_type', 'other');
         }
 
         $spaces = $spacesQuery
