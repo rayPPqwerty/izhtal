@@ -15,6 +15,53 @@
             {{ $currentSpace ? ($currentSpace->facility_name . ' — ' . $currentSpace->name) : 'Объект не выбран' }}
         </div>
 
+        @if(!empty($spaces) && count($spaces) > 0)
+            @php
+                $groupedSpaces = collect($spaces)->groupBy('facility_id');
+                $activeFacilityId = $currentSpace->facility_id ?? $groupedSpaces->keys()->first();
+            @endphp
+
+            <div class="spaces-picker-panel" aria-label="Выбор объекта и зала">
+                <div class="facilities-tabs" role="tablist" aria-label="Спортивные объекты">
+                    @foreach($groupedSpaces as $facilityId => $facilitySpaces)
+                        @php
+                            $firstSpace = $facilitySpaces->first();
+                            $facilityLabel = $firstSpace->facility_short_name ?: $firstSpace->facility_name;
+                            $isActiveFacility = (int) $activeFacilityId === (int) $facilityId;
+                        @endphp
+                        <button type="button"
+                                class="facility-tab-btn {{ $isActiveFacility ? 'is-active' : '' }}"
+                                data-facility-id="{{ $facilityId }}"
+                                aria-selected="{{ $isActiveFacility ? 'true' : 'false' }}">
+                            {{ $facilityLabel }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="spaces-chips-wrap">
+                    @foreach($groupedSpaces as $facilityId => $facilitySpaces)
+                        @php
+                            $isActiveFacility = (int) $activeFacilityId === (int) $facilityId;
+                        @endphp
+                        <div class="spaces-facility-group {{ $isActiveFacility ? 'is-active' : '' }}"
+                             data-facility-group="{{ $facilityId }}">
+                            @foreach($facilitySpaces as $space)
+                                @php
+                                    $isCurrentSpace = $currentSpace && (int) $currentSpace->id === (int) $space->id;
+                                @endphp
+                                <a href="{{ route('schedule.public', ['space_id' => $space->id, 'week' => $weekStart->toDateString()]) }}"
+                                   class="space-chip {{ $isCurrentSpace ? 'is-active' : '' }}"
+                                   aria-current="{{ $isCurrentSpace ? 'page' : 'false' }}">
+                                    <span class="space-chip-dot"></span>
+                                    <span>{{ $space->name }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="schedule-nav-row">
             <div class="schedule-nav-left">
                 <span class="week-picker-date">
@@ -146,6 +193,23 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const facilityTabs = document.querySelectorAll('.facility-tab-btn');
+    const facilityGroups = document.querySelectorAll('.spaces-facility-group');
+
+    facilityTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const targetId = tab.dataset.facilityId;
+            facilityTabs.forEach(t => {
+                const active = t === tab;
+                t.classList.toggle('is-active', active);
+                t.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            facilityGroups.forEach(group => {
+                group.classList.toggle('is-active', group.dataset.facilityGroup === targetId);
+            });
+        });
+    });
+
     const modeButtons = document.querySelectorAll('.view-mode-btn');
     const dayRows = document.querySelectorAll('.timeline-day-row');
     const mobileDayButtons = document.querySelectorAll('.mobile-day-btn');

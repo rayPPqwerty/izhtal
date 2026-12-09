@@ -45,34 +45,29 @@ class ScheduleViewerController extends Controller
 
     public function show(Request $request)
     {
+        $spaces = DB::table('spaces')
+            ->join('facilities', 'spaces.facility_id', '=', 'facilities.id')
+            ->where('spaces.is_active', 1)
+            ->where('facilities.is_active', 1)
+            ->orderBy('facilities.sort_order')
+            ->orderBy('spaces.sort_order')
+            ->orderBy('spaces.id')
+            ->select(
+                'spaces.*',
+                'facilities.name as facility_name',
+                'facilities.short_name as facility_short_name'
+            )
+            ->get();
+
         $spaceId = $request->get('space_id');
         $currentSpace = null;
 
         if ($spaceId) {
-            $currentSpace = DB::table('spaces')
-                ->join('facilities', 'spaces.facility_id', '=', 'facilities.id')
-                ->where('spaces.id', (int) $spaceId)
-                ->where('spaces.is_active', 1)
-                ->select(
-                    'spaces.*',
-                    'facilities.name as facility_name',
-                    'facilities.short_name as facility_short_name'
-                )
-                ->first();
+            $currentSpace = $spaces->firstWhere('id', (int) $spaceId);
         }
 
         if (!$currentSpace) {
-            $currentSpace = DB::table('spaces')
-                ->join('facilities', 'spaces.facility_id', '=', 'facilities.id')
-                ->where('spaces.space_type', 'ice')
-                ->where('spaces.is_active', 1)
-                ->orderBy('spaces.sort_order')
-                ->select(
-                    'spaces.*',
-                    'facilities.name as facility_name',
-                    'facilities.short_name as facility_short_name'
-                )
-                ->first();
+            $currentSpace = $spaces->firstWhere('space_type', 'ice') ?? $spaces->first();
         }
 
         $weekStart = $request->filled('week')
@@ -200,6 +195,7 @@ class ScheduleViewerController extends Controller
         $monthHeader = mb_strtoupper(self::RU_MONTHS_GENITIVE[(int) $weekStart->format('n')] ?? '');
 
         return view('schedule.public-weekly', [
+            'spaces'       => $spaces,
             'currentSpace' => $currentSpace,
             'weekStart'    => $weekStart,
             'categories'   => $categories,
